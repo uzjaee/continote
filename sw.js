@@ -1,5 +1,5 @@
 // 서비스 워커: 앱 파일을 기기에 저장해 인터넷 없이도, 느린 와이파이에서도 바로 열리게 한다
-const CACHE = 'continote-0.6.0-my7dqmad';
+const CACHE = 'continote-0.8.0-my7hfp4d';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png', './vendor/pdf.min.mjs', './vendor/pdf.worker.min.mjs'];
 // PDF 보조 파일: 하나쯤 빠져 있어도 앱은 오프라인으로 열려야 하므로 따로 받는다
 const EXTRA = ['./team.min.mjs', './vendor/cmaps/Adobe-Korea1-0.bcmap', './vendor/cmaps/Adobe-Korea1-1.bcmap', './vendor/cmaps/Adobe-Korea1-2.bcmap', './vendor/cmaps/Adobe-Korea1-UCS2.bcmap', './vendor/cmaps/KSC-EUC-H.bcmap', './vendor/cmaps/KSC-EUC-V.bcmap', './vendor/cmaps/KSC-H.bcmap', './vendor/cmaps/KSC-Johab-H.bcmap', './vendor/cmaps/KSC-Johab-V.bcmap', './vendor/cmaps/KSC-V.bcmap', './vendor/cmaps/KSCms-UHC-H.bcmap', './vendor/cmaps/KSCms-UHC-HW-H.bcmap', './vendor/cmaps/KSCms-UHC-HW-V.bcmap', './vendor/cmaps/KSCms-UHC-V.bcmap', './vendor/cmaps/KSCpc-EUC-H.bcmap', './vendor/cmaps/KSCpc-EUC-V.bcmap', './vendor/cmaps/UniKS-UCS2-H.bcmap', './vendor/cmaps/UniKS-UCS2-V.bcmap', './vendor/cmaps/UniKS-UTF16-H.bcmap', './vendor/cmaps/UniKS-UTF16-V.bcmap', './vendor/cmaps/UniKS-UTF32-H.bcmap', './vendor/cmaps/UniKS-UTF32-V.bcmap', './vendor/cmaps/UniKS-UTF8-H.bcmap', './vendor/cmaps/UniKS-UTF8-V.bcmap', './vendor/wasm/jbig2.wasm', './vendor/wasm/openjpeg.wasm', './vendor/wasm/qcms_bg.wasm'];
@@ -29,4 +29,19 @@ self.addEventListener('fetch', (e) => {
     if (first !== 'slow' && first !== 'fail') return first;
     return (await saved()) || net.catch(() => Response.error());
   })());
+});
+
+/* ───────── 알림 ───────── */
+self.addEventListener('push', (e) => {
+  let n = {}; try { n = e.data.json(); } catch (x) { /* 글이 없으면 짧게만 */ }
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(n.title || '콘티노트', { body: n.body || '새 소식이 있습니다', tag: n.tag || 'note', renotify: true, icon: './icons/icon-192.png', badge: './badge.png', data: { set: n.set || '' } }),
+    n.tag !== 'hi' && self.navigator.setAppBadge ? self.navigator.setAppBadge().catch(() => {}) : null]));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close(); const set = (e.notification.data || {}).set || '';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (l) => {
+    const c = l.find((x) => x.visibilityState === 'visible') || l[0]; if (!c) return self.clients.openWindow('./' + (set ? '#set=' + encodeURIComponent(set) : ''));
+    c.postMessage({ open: set }); return c.focus();
+  }));
 });

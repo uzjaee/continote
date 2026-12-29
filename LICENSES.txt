@@ -1,4 +1,4 @@
-콘티노트 0.8.0
+콘티노트 0.9.0
 
 이 앱에 들어 있는 다른 사람의 저작물
 - Bravura 음악 글리프 (Steinberg Media Technologies GmbH), SIL Open Font License 1.1
